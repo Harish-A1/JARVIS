@@ -1,0 +1,1 @@
+{"type": "error", "id": "c-11", "ts": 1765522804100, "payload": {"code": "invalid_message", "message": "payload.text: must contain non-whitespace text", "ref_id": "u-7", "fatal": false}}

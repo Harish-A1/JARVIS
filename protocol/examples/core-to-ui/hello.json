@@ -1,0 +1,1 @@
+{"type": "hello", "id": "c-1", "ts": 1765522800000, "payload": {"protocol_version": "1.0", "capabilities": ["text_input", "ptt", "stt", "tts", "audio_level", "cancel", "demo"], "server": {"name": "jarvis-core", "version": "0.1.0"}, "backends": {"llm": "mock", "stt": "mock", "tts": "mock", "audio_in": "mock", "audio_out": "mock"}}}

@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/protocol/1.0/jarvis-protocol.schema.json",
+  "title": "JARVIS core <-> UI WebSocket event protocol",
+  "description": "Protocol version 1.0. Every WebSocket text frame carries exactly one JSON message {type, id, ts, payload}. See protocol/README.md for semantics. Validate core->ui frames against #/$defs/CoreToUi and ui->core frames against #/$defs/UiToCore. The root schema accepts a message valid in either direction.",
+  "anyOf": [
+    { "$ref": "#/$defs/CoreToUi" },
+    { "$ref": "#/$defs/UiToCore" }
+  ],
+  "$defs": {
+    "CoreToUi": {
+      "description": "Any message the core may send to a UI client.",
+      "oneOf": [
+        { "$ref": "#/$defs/CoreHello" },
+        { "$ref": "#/$defs/StateChanged" },
+        { "$ref": "#/$defs/AudioLevel" },
+        { "$ref": "#/$defs/TranscriptPartial" },
+        { "$ref": "#/$defs/TranscriptFinal" },
+        { "$ref": "#/$defs/AssistantDelta" },
+        { "$ref": "#/$defs/AssistantDone" },
+        { "$ref": "#/$defs/Error" }
+      ]
+    },
+    "UiToCore": {
+      "description": "Any message a UI client may send to the core.",
+      "oneOf": [
+        { "$ref": "#/$defs/UiHello" },
+        { "$ref": "#/$defs/UserText" },
+        { "$ref": "#/$defs/PttStart" },
+        { "$ref": "#/$defs/PttStop" },
+        { "$ref": "#/$defs/Cancel" }
+      ]
+    },
+
+    "Envelope": {
+      "type": "object",
+      "required": ["type", "id", "ts", "payload"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "pattern": "^[a-z]+(\\.[a-z_]+)*$" },
+        "id": {
+          "description": "Sender-unique message id (opaque string). Used for logging and error correlation (error.payload.ref_id).",
+          "type": "string", "minLength": 1, "maxLength": 128
+        },
+        "ts": {
+          "description": "Sender wall-clock time, integer milliseconds since the Unix epoch (JavaScript Date.now()).",
+          "type": "integer", "minimum": 0
+        },
+        "payload": {
+          "description": "Type-specific object. Always present; {} for messages without fields.",
+          "type": "object"
+        }
+      }
+    },
+
+    "ProtocolVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "TurnId": {
+      "description": "Core-assigned id of the conversational turn this event belongs to. Optional; lets the UI drop events from a cancelled turn.",
+      "type": "string", "minLength": 1, "maxLength": 128
+    },
+    "AssistantState": { "enum": ["idle", "listening", "thinking", "speaking", "error"] },
+    "EmptyPayload": { "type": "object" },
+
+    "CoreHello": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "hello" },
+        "payload": {
+          "type": "object",
+          "required": ["protocol_version", "capabilities"],
+          "properties": {
+            "protocol_version": { "$ref": "#/$defs/ProtocolVersion" },
+            "capabilities": {
+              "description": "Feature flags. Known values: text_input, ptt, stt, tts, audio_level, cancel, demo. Unknown values must be ignored.",
+              "type": "array", "items": { "type": "string" }, "uniqueItems": true
+            },
+            "server": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "version": { "type": "string" }
+              }
+            },
+            "backends": {
+              "description": "Informational names of the active backends, e.g. {\"llm\": \"openai-compat\", \"stt\": \"mock\", \"tts\": \"mock\"}.",
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "StateChanged": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "state.changed" },
+        "payload": {
+          "type": "object",
+          "required": ["state"],
+          "properties": {
+            "state": { "$ref": "#/$defs/AssistantState" },
+            "previous": { "$ref": "#/$defs/AssistantState" },
+            "turn_id": { "$ref": "#/$defs/TurnId" }
+          }
+        }
+      }
+    },
+    "AudioLevel": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "audio.level" },
+        "payload": {
+          "type": "object",
+          "required": ["source", "rms"],
+          "properties": {
+            "source": { "enum": ["mic", "tts"] },
+            "rms": {
+              "description": "Linear RMS amplitude of the last ~33 ms frame, full scale = 1.0. Speech is typically 0.02-0.3; the UI applies its own gain/curve and smoothing.",
+              "type": "number", "minimum": 0, "maximum": 1
+            }
+          }
+        }
+      }
+    },
+    "TranscriptPartial": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "transcript.partial" },
+        "payload": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "description": "Full current hypothesis (replaces the previous partial, not appended).", "type": "string" },
+            "turn_id": { "$ref": "#/$defs/TurnId" }
+          }
+        }
+      }
+    },
+    "TranscriptFinal": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "transcript.final" },
+        "payload": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "description": "Final transcript. May be empty when nothing was recognised (the turn then ends without a reply).", "type": "string" },
+            "turn_id": { "$ref": "#/$defs/TurnId" }
+          }
+        }
+      }
+    },
+    "AssistantDelta": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "assistant.delta" },
+        "payload": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "description": "Text fragment to APPEND to the current reply.", "type": "string", "minLength": 1 },
+            "turn_id": { "$ref": "#/$defs/TurnId" }
+          }
+        }
+      }
+    },
+    "AssistantDone": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "assistant.done" },
+        "payload": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "description": "Complete reply text (authoritative; equals the concatenated deltas).", "type": "string" },
+            "turn_id": { "$ref": "#/$defs/TurnId" },
+            "finish_reason": { "enum": ["stop", "length", "cancelled", "error"] }
+          }
+        }
+      }
+    },
+    "Error": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "error" },
+        "payload": {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": {
+              "description": "Machine-readable snake_case code. Known: invalid_message, unknown_type, unsupported_version, invalid_state, llm_unavailable, llm_error, stt_error, tts_error, audio_error, internal. Unknown codes must be handled generically.",
+              "type": "string", "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "message": { "description": "Human-readable description (English, may be shown in the UI).", "type": "string" },
+            "fatal": { "description": "True if the core is closing this connection after the error.", "type": "boolean" },
+            "turn_id": { "$ref": "#/$defs/TurnId" },
+            "ref_id": { "description": "id of the client message that caused the error, if any.", "type": "string" }
+          }
+        }
+      }
+    },
+
+    "UiHello": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "hello" },
+        "payload": {
+          "type": "object",
+          "required": ["client", "protocol_version"],
+          "properties": {
+            "client": { "description": "Free-form client name/version, e.g. \"jarvis-ui/0.1.0\".", "type": "string", "minLength": 1 },
+            "protocol_version": { "$ref": "#/$defs/ProtocolVersion" }
+          }
+        }
+      }
+    },
+    "UserText": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "user.text" },
+        "payload": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "type": "string", "minLength": 1, "maxLength": 8000, "pattern": "\\S" }
+          }
+        }
+      }
+    },
+    "PttStart": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": { "type": { "const": "ptt.start" }, "payload": { "$ref": "#/$defs/EmptyPayload" } }
+    },
+    "PttStop": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": { "type": { "const": "ptt.stop" }, "payload": { "$ref": "#/$defs/EmptyPayload" } }
+    },
+    "Cancel": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": { "type": { "const": "cancel" }, "payload": { "$ref": "#/$defs/EmptyPayload" } }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+# JARVIS configuration — read by jarvis-core and by scripts/run-jarvis.ps1 (the launcher).
+#
+# Machine-specific overrides go in config/jarvis.local.toml (same format, git-ignored); its values
+# win per key. Environment variables (JARVIS_*) and command-line flags override both.
+# Relative model/binary/log paths are inside the data directory (scripts/setup.ps1 fills it).
+
+[paths]
+data_dir = ""               # "" = <repo>/data; or set the JARVIS_DATA_DIR environment variable
+
+# ---------------------------------------------------------------------------------------- core
+[core]
+host = "127.0.0.1"          # keep loopback
+port = 8765                 # the UI connects to ws://127.0.0.1:8765
+# extra_allowed_origins = ["https://example.test"]   # browser origins besides Tauri/localhost
+
+[assistant]
+name = "JARVIS"
+user_title = ""             # e.g. "sir"; empty = no honorific
+inject_time = true          # tell the model the local date/time on each message
+# system_prompt = """..."""  # full override of the built-in persona
+error_hold_seconds = 1.5
+
+# ---------------------------------------------------------------------------------------- LLM
+[llm]
+backend = "openai"          # openai (any OpenAI-compatible server, e.g. llama-server) | mock
+url = "http://127.0.0.1:8080/v1"
+model_name = "local"        # llama-server ignores it
+temperature = 0.7
+max_tokens = 400            # spoken replies are short; also caps worst-case latency
+reasoning = "off"           # off: disable chain-of-thought on reasoning models | auto: send nothing
+# Rolling in-session history. Budget so that persona (~350) + history + message + max_tokens
+# stays well inside llama_server.ctx_size.
+history_token_budget = 1800
+history_turns = 12
+
+# Started by the launcher (scripts/run-jarvis.ps1). The core only uses [llm].url.
+[llama_server]
+enabled = true              # false = never start one (use a server you run yourself, or [llm] backend = "mock")
+                            # If something already answers on host:port, the launcher reuses it.
+backend = "vulkan"          # cpu | vulkan. Vulkan: speech starts ~0.8 s sooner (iGPU does the LLM math, CPU free
+                            # for Kokoro) but 2.2 GB private. CPU build: 1.0 GB private (-1.2 GB; weights stay
+                            # mmap'd instead of a 2nd copy in iGPU shared memory), 9.5 vs 11.3 tok/s. -Backend cpu.
+cpu_dir = "bin/llama-b13171-cpu"
+vulkan_dir = "bin/llama-b13171-vulkan"
+# Phase 0 benchmark pick (~10.5 tok/s, peak RSS ~2.2 GB). Fallback: Qwen3.5-0.8B-Q4_K_M.gguf (~21 tok/s).
+model = "models/llm/Qwen3.5-2B-Q4_K_M.gguf"
+host = "127.0.0.1"
+port = 8080
+ctx_size = 4096
+threads = 6                 # Vulkan build (bench best). For backend = "cpu" use 4 to leave cores for Kokoro.
+threads_batch = 6           # prompt processing is compute bound
+gpu_layers = 99             # used only when backend = "vulkan" (99 = all layers)
+parallel = 1                # one conversation; extra slots multiply KV-cache RAM
+cache_ram_mib = 256         # host prompt cache; llama-server's default (8192 MiB) blows the RAM budget
+extra_args = ["--jinja", "--reasoning", "off", "--no-webui"]
+startup_timeout_s = 120
+
+# ---------------------------------------------------------------------------------------- speech
+[stt]
+engine = "parakeet"         # mock | parakeet (sherpa-onnx). Loaded only once an input exists (~700 MB)
+mock_script = "What's the weather like today?"
+model_dir = "models/stt/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8"
+vad_model = "models/stt/silero_vad.onnx"
+threads = 4
+
+[tts]
+engine = "kokoro"           # mock | kokoro (sherpa-onnx) | none (text only)
+model_dir = "models/tts/kokoro-multi-lang-v1_0"   # fp32: RTF 0.66 @2 thr; int8 export is 2.3x SLOWER here (RTF ~1.5)
+voice = "bm_george"         # UK male "butler"; af_heart = US female; or a numeric speaker id
+speed = 1.0
+threads = 2                 # leaves cores for the LLM, which keeps generating while we speak
+
+[audio]
+input = "default"           # mock | default | device:<name or index> | wav:<path to .wav> (dev: test voice-in without a mic)
+output = "default"          # mock | default | device:<name or index>
+max_listen_seconds = 30
+
+[mock]
+speed = 1.0                 # time compression for mock engines
+
+# ---------------------------------------------------------------------------------------- UI
+[ui]
+mode = "auto"               # auto (desktop app if built, else browser) | exe | vite (browser) | none
+exe = "ui/src-tauri/target/release/jarvis-ui.exe"   # relative to the repo root
+vite_url = "http://127.0.0.1:5173/"
+
+[launcher]
+log_dir = "logs"
+profile = ""                # default profile to apply (see [profiles.*] below); "" = none
+
+# ---------------------------------------------------------------------------------------- profiles
+# A profile overlays the settings above. Select it with  .\scripts\run-jarvis.ps1 -Profile <name>,
+# $env:JARVIS_PROFILE, or [launcher] profile. Keys are written as section.key = value.
+
+[profiles.low-memory]
+# Qwen3.5-0.8B instead of 2B: ~1.4 GB less RAM and ~2x faster generation (~21 tok/s), but
+# noticeably weaker answers and only 3/10 correct tool calls in the Phase 0 benchmark (2B: better).
+llama_server.model = "models/llm/Qwen3.5-0.8B-Q4_K_M.gguf"
+llama_server.backend = "cpu"   # no second weight copy in iGPU memory (~0.5 GB private instead of ~1.1 GB)
+llama_server.threads = 4

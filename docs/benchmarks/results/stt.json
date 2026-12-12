@@ -1,0 +1,555 @@
+{
+  "hw": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cpus": 12,
+    "physical_cpus": 6,
+    "ram_total_gb": 15.4,
+    "python": "3.12.10"
+  },
+  "sherpa_onnx": "2.0.4",
+  "results": [
+    {
+      "model": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+      "threads": 2,
+      "conditions": {
+        "ts": "2026-12-12T13:22:43+0530",
+        "avail_gb": 3.13,
+        "used_pct": 79.7,
+        "swap_used_gb": 0.76,
+        "bg_cpu_pct": 17.0,
+        "noisy": true,
+        "waited_s": 75,
+        "tries": 5
+      },
+      "load_s": 8.8,
+      "peak_rss_mb": 1011.0,
+      "wer_pct": 2.62,
+      "rtf_overall": 0.115,
+      "vad_rtf": 0.0095,
+      "latency_3to5s_median_s": 0.418,
+      "latency_3to5s_clips": [
+        [
+          "1320-122612-0009",
+          3.88,
+          0.515
+        ],
+        [
+          "1320-122617-0022",
+          3.85,
+          0.426
+        ],
+        [
+          "6930-75918-0000",
+          3.5,
+          0.362
+        ],
+        [
+          "6930-75918-0007",
+          3.31,
+          0.379
+        ],
+        [
+          "6930-76324-0003",
+          3.38,
+          0.418
+        ],
+        [
+          "6930-76324-0006",
+          4.46,
+          0.48
+        ],
+        [
+          "6930-76324-0026",
+          3.08,
+          0.384
+        ],
+        [
+          "6930-81414-0007",
+          4.37,
+          0.516
+        ],
+        [
+          "6930-81414-0021",
+          3.23,
+          0.363
+        ]
+      ],
+      "n_clips": 20,
+      "audio_s": 122.7,
+      "per_clip": [
+        {
+          "uid": "1320-122612-0002",
+          "dur_s": 7.46,
+          "decode_s": 0.799,
+          "vad_s": 0.063,
+          "rtf": 0.1071,
+          "n_segs": 1,
+          "hyp": "After proceeding a few miles, the progress of Hawkeye, who led the advance, became more deliberate and watchful.",
+          "ref": "AFTER PROCEEDING A FEW MILES THE PROGRESS OF HAWKEYE WHO LED THE ADVANCE BECAME MORE DELIBERATE AND WATCHFUL"
+        },
+        {
+          "uid": "1320-122612-0004",
+          "dur_s": 6.42,
+          "decode_s": 0.774,
+          "vad_s": 0.08,
+          "rtf": 0.1206,
+          "n_segs": 1,
+          "hyp": "Distrusting his own judgment, his appeals to the opinion of Chingachkuk were frequent and earnest.",
+          "ref": "DISTRUSTING HIS OWN JUDGMENT HIS APPEALS TO THE OPINION OF CHINGACHGOOK WERE FREQUENT AND EARNEST"
+        },
+        {
+          "uid": "1320-122612-0005",
+          "dur_s": 5.92,
+          "decode_s": 0.817,
+          "vad_s": 0.062,
+          "rtf": 0.138,
+          "n_segs": 1,
+          "hyp": "Yet here are we, within a short range of the scaroons, and not a sign of a trail have we crossed.",
+          "ref": "YET HERE ARE WE WITHIN A SHORT RANGE OF THE SCAROONS AND NOT A SIGN OF A TRAIL HAVE WE CROSSED"
+        },
+        {
+          "uid": "1320-122612-0009",
+          "dur_s": 3.88,
+          "decode_s": 0.515,
+          "vad_s": 0.046,
+          "rtf": 0.1327,
+          "n_segs": 1,
+          "hyp": "It would have been more wonderful had he spoken without a bidding.",
+          "ref": "IT WOULD HAVE BEEN MORE WONDERFUL HAD HE SPOKEN WITHOUT A BIDDING"
+        },
+        {
+          "uid": "1320-122617-0003",
+          "dur_s": 6.29,
+          "decode_s": 0.792,
+          "vad_s": 0.069,
+          "rtf": 0.1259,
+          "n_segs": 1,
+          "hyp": "There was something in his air and manner that betrayed to the scout the utter confusion of the state of his mind.",
+          "ref": "THERE WAS SOMETHING IN HIS AIR AND MANNER THAT BETRAYED TO THE SCOUT THE UTTER CONFUSION OF THE STATE OF HIS MIND"
+        },
+        {
+          "uid": "1320-122617-0012",
+          "dur_s": 7.59,
+          "decode_s": 0.861,
+          "vad_s": 0.106,
+          "rtf": 0.1134,
+          "n_segs": 1,
+          "hyp": "Four or five of the latter only lingered about the door of the prison of Uncas, wary but close observers of the manner of their captive.",
+          "ref": "FOUR OR FIVE OF THE LATTER ONLY LINGERED ABOUT THE DOOR OF THE PRISON OF UNCAS WARY BUT CLOSE OBSERVERS OF THE MANNER OF THEIR CAPTIVE"
+        },
+        {
+          "uid": "1320-122617-0022",
+          "dur_s": 3.85,
+          "decode_s": 0.426,
+          "vad_s": 0.037,
+          "rtf": 0.1106,
+          "n_segs": 1,
+          "hyp": "The Delawares are children of the tortoise and they outstrip the deer.",
+          "ref": "THE DELAWARES ARE CHILDREN OF THE TORTOISE AND THEY OUTSTRIP THE DEER"
+        },
+        {
+          "uid": "1320-122617-0026",
+          "dur_s": 5.22,
+          "decode_s": 0.543,
+          "vad_s": 0.054,
+          "rtf": 0.104,
+          "n_segs": 1,
+          "hyp": "Well, what can't be done by main courage in war must be done by circumvention.",
+          "ref": "WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION"
+        },
+        {
+          "uid": "6930-75918-0000",
+          "dur_s": 3.5,
+          "decode_s": 0.362,
+          "vad_s": 0.039,
+          "rtf": 0.1034,
+          "n_segs": 1,
+          "hyp": "Concord returned to its place amidst the tents.",
+          "ref": "CONCORD RETURNED TO ITS PLACE AMIDST THE TENTS"
+        },
+        {
+          "uid": "6930-75918-0005",
+          "dur_s": 13.16,
+          "decode_s": 1.491,
+          "vad_s": 0.119,
+          "rtf": 0.1133,
+          "n_segs": 1,
+          "hyp": "The count had thrown himself back on his seat, leaning his shoulders against the partition of the tent, and remained thus, his face buried in his hands, with heaving chest and restless limbs.",
+          "ref": "THE COUNT HAD THROWN HIMSELF BACK ON HIS SEAT LEANING HIS SHOULDERS AGAINST THE PARTITION OF THE TENT AND REMAINED THUS HIS FACE BURIED IN HIS HANDS WITH HEAVING CHEST AND RESTLESS LIMBS"
+        },
+        {
+          "uid": "6930-75918-0006",
+          "dur_s": 5.85,
+          "decode_s": 0.641,
+          "vad_s": 0.047,
+          "rtf": 0.1096,
+          "n_segs": 1,
+          "hyp": "This has indeed been a harassing day, continued the young man, his eyes fixed upon his friend.",
+          "ref": "THIS HAS INDEED BEEN A HARASSING DAY CONTINUED THE YOUNG MAN HIS EYES FIXED UPON HIS FRIEND"
+        },
+        {
+          "uid": "6930-75918-0007",
+          "dur_s": 3.31,
+          "decode_s": 0.379,
+          "vad_s": 0.042,
+          "rtf": 0.1145,
+          "n_segs": 2,
+          "hyp": "You will be frank with me? I always am.",
+          "ref": "YOU WILL BE FRANK WITH ME I ALWAYS AM"
+        },
+        {
+          "uid": "6930-76324-0003",
+          "dur_s": 3.38,
+          "decode_s": 0.418,
+          "vad_s": 0.025,
+          "rtf": 0.1237,
+          "n_segs": 1,
+          "hyp": "Now what is the sense of it? Two innocent babies like that",
+          "ref": "NOW WHAT WAS THE SENSE OF IT TWO INNOCENT BABIES LIKE THAT"
+        },
+        {
+          "uid": "6930-76324-0006",
+          "dur_s": 4.46,
+          "decode_s": 0.48,
+          "vad_s": 0.037,
+          "rtf": 0.1076,
+          "n_segs": 1,
+          "hyp": "Hers happened to be on the same frame too, but she evidently didn't care about it.",
+          "ref": "HERS HAPPENED TO BE IN THE SAME FRAME TOO BUT SHE EVIDENTLY DIDN'T CARE ABOUT THAT"
+        },
+        {
+          "uid": "6930-76324-0015",
+          "dur_s": 12.4,
+          "decode_s": 1.374,
+          "vad_s": 0.101,
+          "rtf": 0.1108,
+          "n_segs": 1,
+          "hyp": "Smuggling the house cleaning paraphernalia into the cellar window unobserved that afternoon proved no easy task, for Cynthia had added a whisk broom and dustpan to the outfit.",
+          "ref": "SMUGGLING THE HOUSE CLEANING PARAPHERNALIA INTO THE CELLAR WINDOW UNOBSERVED THAT AFTERNOON PROVED NO EASY TASK FOR CYNTHIA HAD ADDED A WHISK BROOM AND DUST PAN TO THE OUTFIT"
+        },
+        {
+          "uid": "6930-76324-0026",
+          "dur_s": 3.08,
+          "decode_s": 0.384,
+          "vad_s": 0.021,
+          "rtf": 0.1247,
+          "n_segs": 1,
+          "hyp": "Isn't he the greatest for getting into odd corners or",
+          "ref": "ISN'T HE THE GREATEST FOR GETTING INTO ODD CORNERS"
+        },
+        {
+          "uid": "6930-81414-0001",
+          "dur_s": 17.48,
+          "decode_s": 1.996,
+          "vad_s": 0.147,
+          "rtf": 0.1142,
+          "n_segs": 3,
+          "hyp": "I heard a noise behind. I turned and saw Kaffir, his black eyes shining. while in his hand he held a gleaming knife. He lifted it above his head as if to strike, but I had the strength of ten men, and I hurled him from me.",
+          "ref": "I HEARD A NOISE BEHIND I TURNED AND SAW KAFFAR HIS BLACK EYES SHINING WHILE IN HIS HAND HE HELD A GLEAMING KNIFE HE LIFTED IT ABOVE HIS HEAD AS IF TO STRIKE BUT I HAD THE STRENGTH OF TEN MEN AND I HURLED HIM FROM ME"
+        },
+        {
+          "uid": "6930-81414-0005",
+          "dur_s": 1.81,
+          "decode_s": 0.175,
+          "vad_s": 0.013,
+          "rtf": 0.0967,
+          "n_segs": 1,
+          "hyp": "What was that?",
+          "ref": "WHAT WAS THAT"
+        },
+        {
+          "uid": "6930-81414-0007",
+          "dur_s": 4.37,
+          "decode_s": 0.516,
+          "vad_s": 0.034,
+          "rtf": 0.1181,
+          "n_segs": 1,
+          "hyp": "nothing more, not even the risk to which it might be attached.",
+          "ref": "NOTHING MORE NOT EVEN THE WRIST TO WHICH IT MIGHT BE ATTACHED"
+        },
+        {
+          "uid": "6930-81414-0021",
+          "dur_s": 3.23,
+          "decode_s": 0.363,
+          "vad_s": 0.029,
+          "rtf": 0.1124,
+          "n_segs": 1,
+          "hyp": "a terrible thought flashed into my mind.",
+          "ref": "A TERRIBLE THOUGHT FLASHED INTO MY MIND"
+        }
+      ]
+    },
+    {
+      "model": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+      "threads": 4,
+      "conditions": {
+        "ts": "2026-12-12T13:24:38+0530",
+        "avail_gb": 3.16,
+        "used_pct": 79.5,
+        "swap_used_gb": 0.73,
+        "bg_cpu_pct": 10.3,
+        "noisy": true,
+        "waited_s": 75,
+        "tries": 5
+      },
+      "load_s": 5.76,
+      "peak_rss_mb": 1011.0,
+      "wer_pct": 2.62,
+      "rtf_overall": 0.0817,
+      "vad_rtf": 0.0107,
+      "latency_3to5s_median_s": 0.286,
+      "latency_3to5s_clips": [
+        [
+          "1320-122612-0009",
+          3.88,
+          0.363
+        ],
+        [
+          "1320-122617-0022",
+          3.85,
+          0.292
+        ],
+        [
+          "6930-75918-0000",
+          3.5,
+          0.28
+        ],
+        [
+          "6930-75918-0007",
+          3.31,
+          0.248
+        ],
+        [
+          "6930-76324-0003",
+          3.38,
+          0.286
+        ],
+        [
+          "6930-76324-0006",
+          4.46,
+          0.384
+        ],
+        [
+          "6930-76324-0026",
+          3.08,
+          0.281
+        ],
+        [
+          "6930-81414-0007",
+          4.37,
+          0.362
+        ],
+        [
+          "6930-81414-0021",
+          3.23,
+          0.26
+        ]
+      ],
+      "n_clips": 20,
+      "audio_s": 122.7,
+      "per_clip": [
+        {
+          "uid": "1320-122612-0002",
+          "dur_s": 7.46,
+          "decode_s": 0.621,
+          "vad_s": 0.073,
+          "rtf": 0.0832,
+          "n_segs": 1,
+          "hyp": "After proceeding a few miles, the progress of Hawkeye, who led the advance, became more deliberate and watchful.",
+          "ref": "AFTER PROCEEDING A FEW MILES THE PROGRESS OF HAWKEYE WHO LED THE ADVANCE BECAME MORE DELIBERATE AND WATCHFUL"
+        },
+        {
+          "uid": "1320-122612-0004",
+          "dur_s": 6.42,
+          "decode_s": 0.502,
+          "vad_s": 0.066,
+          "rtf": 0.0782,
+          "n_segs": 1,
+          "hyp": "Distrusting his own judgment, his appeals to the opinion of Chingachkuk were frequent and earnest.",
+          "ref": "DISTRUSTING HIS OWN JUDGMENT HIS APPEALS TO THE OPINION OF CHINGACHGOOK WERE FREQUENT AND EARNEST"
+        },
+        {
+          "uid": "1320-122612-0005",
+          "dur_s": 5.92,
+          "decode_s": 0.519,
+          "vad_s": 0.067,
+          "rtf": 0.0877,
+          "n_segs": 1,
+          "hyp": "Yet here are we, within a short range of the scaroons, and not a sign of a trail have we crossed.",
+          "ref": "YET HERE ARE WE WITHIN A SHORT RANGE OF THE SCAROONS AND NOT A SIGN OF A TRAIL HAVE WE CROSSED"
+        },
+        {
+          "uid": "1320-122612-0009",
+          "dur_s": 3.88,
+          "decode_s": 0.363,
+          "vad_s": 0.06,
+          "rtf": 0.0936,
+          "n_segs": 1,
+          "hyp": "It would have been more wonderful had he spoken without a bidding.",
+          "ref": "IT WOULD HAVE BEEN MORE WONDERFUL HAD HE SPOKEN WITHOUT A BIDDING"
+        },
+        {
+          "uid": "1320-122617-0003",
+          "dur_s": 6.29,
+          "decode_s": 0.526,
+          "vad_s": 0.075,
+          "rtf": 0.0836,
+          "n_segs": 1,
+          "hyp": "There was something in his air and manner that betrayed to the scout the utter confusion of the state of his mind.",
+          "ref": "THERE WAS SOMETHING IN HIS AIR AND MANNER THAT BETRAYED TO THE SCOUT THE UTTER CONFUSION OF THE STATE OF HIS MIND"
+        },
+        {
+          "uid": "1320-122617-0012",
+          "dur_s": 7.59,
+          "decode_s": 0.594,
+          "vad_s": 0.081,
+          "rtf": 0.0783,
+          "n_segs": 1,
+          "hyp": "Four or five of the latter only lingered about the door of the prison of Uncas, wary but close observers of the manner of their captive.",
+          "ref": "FOUR OR FIVE OF THE LATTER ONLY LINGERED ABOUT THE DOOR OF THE PRISON OF UNCAS WARY BUT CLOSE OBSERVERS OF THE MANNER OF THEIR CAPTIVE"
+        },
+        {
+          "uid": "1320-122617-0022",
+          "dur_s": 3.85,
+          "decode_s": 0.292,
+          "vad_s": 0.056,
+          "rtf": 0.0758,
+          "n_segs": 1,
+          "hyp": "The Delawares are children of the tortoise and they outstrip the deer.",
+          "ref": "THE DELAWARES ARE CHILDREN OF THE TORTOISE AND THEY OUTSTRIP THE DEER"
+        },
+        {
+          "uid": "1320-122617-0026",
+          "dur_s": 5.22,
+          "decode_s": 0.392,
+          "vad_s": 0.056,
+          "rtf": 0.0751,
+          "n_segs": 1,
+          "hyp": "Well, what can't be done by main courage in war must be done by circumvention.",
+          "ref": "WELL WHAT CAN'T BE DONE BY MAIN COURAGE IN WAR MUST BE DONE BY CIRCUMVENTION"
+        },
+        {
+          "uid": "6930-75918-0000",
+          "dur_s": 3.5,
+          "decode_s": 0.28,
+          "vad_s": 0.039,
+          "rtf": 0.08,
+          "n_segs": 1,
+          "hyp": "Concord returned to its place amidst the tents.",
+          "ref": "CONCORD RETURNED TO ITS PLACE AMIDST THE TENTS"
+        },
+        {
+          "uid": "6930-75918-0005",
+          "dur_s": 13.16,
+          "decode_s": 1.062,
+          "vad_s": 0.141,
+          "rtf": 0.0807,
+          "n_segs": 1,
+          "hyp": "The count had thrown himself back on his seat, leaning his shoulders against the partition of the tent, and remained thus, his face buried in his hands, with heaving chest and restless limbs.",
+          "ref": "THE COUNT HAD THROWN HIMSELF BACK ON HIS SEAT LEANING HIS SHOULDERS AGAINST THE PARTITION OF THE TENT AND REMAINED THUS HIS FACE BURIED IN HIS HANDS WITH HEAVING CHEST AND RESTLESS LIMBS"
+        },
+        {
+          "uid": "6930-75918-0006",
+          "dur_s": 5.85,
+          "decode_s": 0.499,
+          "vad_s": 0.068,
+          "rtf": 0.0853,
+          "n_segs": 1,
+          "hyp": "This has indeed been a harassing day, continued the young man, his eyes fixed upon his friend.",
+          "ref": "THIS HAS INDEED BEEN A HARASSING DAY CONTINUED THE YOUNG MAN HIS EYES FIXED UPON HIS FRIEND"
+        },
+        {
+          "uid": "6930-75918-0007",
+          "dur_s": 3.31,
+          "decode_s": 0.248,
+          "vad_s": 0.045,
+          "rtf": 0.0749,
+          "n_segs": 2,
+          "hyp": "You will be frank with me? I always am.",
+          "ref": "YOU WILL BE FRANK WITH ME I ALWAYS AM"
+        },
+        {
+          "uid": "6930-76324-0003",
+          "dur_s": 3.38,
+          "decode_s": 0.286,
+          "vad_s": 0.039,
+          "rtf": 0.0846,
+          "n_segs": 1,
+          "hyp": "Now what is the sense of it? Two innocent babies like that",
+          "ref": "NOW WHAT WAS THE SENSE OF IT TWO INNOCENT BABIES LIKE THAT"
+        },
+        {
+          "uid": "6930-76324-0006",
+          "dur_s": 4.46,
+          "decode_s": 0.384,
+          "vad_s": 0.041,
+          "rtf": 0.0861,
+          "n_segs": 1,
+          "hyp": "Hers happened to be on the same frame too, but she evidently didn't care about it.",
+          "ref": "HERS HAPPENED TO BE IN THE SAME FRAME TOO BUT SHE EVIDENTLY DIDN'T CARE ABOUT THAT"
+        },
+        {
+          "uid": "6930-76324-0015",
+          "dur_s": 12.4,
+          "decode_s": 0.998,
+          "vad_s": 0.141,
+          "rtf": 0.0805,
+          "n_segs": 1,
+          "hyp": "Smuggling the house cleaning paraphernalia into the cellar window unobserved that afternoon proved no easy task, for Cynthia had added a whisk broom and dustpan to the outfit.",
+          "ref": "SMUGGLING THE HOUSE CLEANING PARAPHERNALIA INTO THE CELLAR WINDOW UNOBSERVED THAT AFTERNOON PROVED NO EASY TASK FOR CYNTHIA HAD ADDED A WHISK BROOM AND DUST PAN TO THE OUTFIT"
+        },
+        {
+          "uid": "6930-76324-0026",
+          "dur_s": 3.08,
+          "decode_s": 0.281,
+          "vad_s": 0.041,
+          "rtf": 0.0912,
+          "n_segs": 1,
+          "hyp": "Isn't he the greatest for getting into odd corners or",
+          "ref": "ISN'T HE THE GREATEST FOR GETTING INTO ODD CORNERS"
+        },
+        {
+          "uid": "6930-81414-0001",
+          "dur_s": 17.48,
+          "decode_s": 1.415,
+          "vad_s": 0.134,
+          "rtf": 0.0809,
+          "n_segs": 3,
+          "hyp": "I heard a noise behind. I turned and saw Kaffir, his black eyes shining. while in his hand he held a gleaming knife. He lifted it above his head as if to strike, but I had the strength of ten men, and I hurled him from me.",
+          "ref": "I HEARD A NOISE BEHIND I TURNED AND SAW KAFFAR HIS BLACK EYES SHINING WHILE IN HIS HAND HE HELD A GLEAMING KNIFE HE LIFTED IT ABOVE HIS HEAD AS IF TO STRIKE BUT I HAD THE STRENGTH OF TEN MEN AND I HURLED HIM FROM ME"
+        },
+        {
+          "uid": "6930-81414-0005",
+          "dur_s": 1.81,
+          "decode_s": 0.137,
+          "vad_s": 0.013,
+          "rtf": 0.0757,
+          "n_segs": 1,
+          "hyp": "What was that?",
+          "ref": "WHAT WAS THAT"
+        },
+        {
+          "uid": "6930-81414-0007",
+          "dur_s": 4.37,
+          "decode_s": 0.362,
+          "vad_s": 0.051,
+          "rtf": 0.0828,
+          "n_segs": 1,
+          "hyp": "nothing more, not even the risk to which it might be attached.",
+          "ref": "NOTHING MORE NOT EVEN THE WRIST TO WHICH IT MIGHT BE ATTACHED"
+        },
+        {
+          "uid": "6930-81414-0021",
+          "dur_s": 3.23,
+          "decode_s": 0.26,
+          "vad_s": 0.025,
+          "rtf": 0.0805,
+          "n_segs": 1,
+          "hyp": "a terrible thought flashed into my mind.",
+          "ref": "A TERRIBLE THOUGHT FLASHED INTO MY MIND"
+        }
+      ]
+    }
+  ]
+}

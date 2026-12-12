@@ -1,0 +1,52 @@
+# --- Python ---------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# --- Node / UI (Tauri) -----------------------------------------------------
+node_modules/
+.vite/
+ui/dist/
+
+# --- Rust / Tauri ---------------------------------------------------------
+target/
+
+# --- Large artifacts: downloaded into data/ (never committed) ----------------
+# (models, downloaded binaries, datasets). Belt-and-braces in case one lands here.
+*.gguf
+*.onnx
+*.onnx.data
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.tar.bz2
+/models/
+/data/
+
+# --- Recordings / benchmark scratch ---------------------------------------
+*.wav
+!**/fixtures/**/*.wav
+*.log
+
+# --- Editors / OS ---------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Local config & secrets -----------------------------------------------
+.env
+.env.*
+*.local.toml

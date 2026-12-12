@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis-core"
+version = "0.1.0"
+description = "JARVIS core process: assistant state machine, audio/dialogue pipeline and UI WebSocket server."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Runtime deps are deliberately tiny (no torch, no numpy yet). See docs/adr/0003.
+dependencies = [
+    "websockets>=13",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# Real speech engines + audio devices (Phase 2). ~60 MB of wheels; ONNX Runtime inside sherpa-onnx.
+voice = [
+    "sherpa-onnx==2.0.4",
+    "numpy>=1.26",
+    "sounddevice>=0.4.6",
+]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "jsonschema>=4.21",
+    "psutil>=5.9",
+]
+
+[project.scripts]
+jarvis-core = "jarvis_core.cli:main"
+jarvis-client = "jarvis_core.client:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

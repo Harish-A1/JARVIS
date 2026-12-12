@@ -1,0 +1,18 @@
+# Normalise line endings: LF in the repository and (by default) in working trees, so diffs are
+# stable across the Windows dev machine and any other OS. Windows-only scripts keep CRLF.
+* text=auto eol=lf
+
+*.ps1   text eol=crlf
+*.psm1  text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# Binary
+*.png    binary
+*.ico    binary
+*.icns   binary
+*.wav    binary
+*.onnx   binary
+*.gguf   binary
+*.woff   binary
+*.woff2  binary

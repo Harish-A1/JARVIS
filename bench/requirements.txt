@@ -1,0 +1,9 @@
+# Phase 0 benchmark venv (Python 3.12). No torch: ONNX Runtime ships inside sherpa-onnx.
+#   py -3.12 -m venv data\venv-bench
+#   data\venv-bench\Scripts\python.exe -m pip install -r bench\requirements.txt
+sherpa-onnx==2.0.4
+numpy==2.5.5
+soundfile==0.14.0
+psutil==7.2.2
+requests==2.34.2
+jiwer==4.0.0

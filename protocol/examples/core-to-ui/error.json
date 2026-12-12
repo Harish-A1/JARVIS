@@ -1,0 +1,1 @@
+{"type": "error", "id": "c-10", "ts": 1765522804000, "payload": {"code": "llm_unavailable", "message": "Cannot reach LLM server at http://127.0.0.1:8080/v1 (is llama-server running?)", "turn_id": "t-4"}}
