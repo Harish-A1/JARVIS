@@ -11,11 +11,13 @@
 // In Tauri the host reads `--mock`, `--no-mock`, `--core=ws://..`, `--state=<s>`, `--stats`, `--opaque`
 // and JARVIS_UI_MOCK / JARVIS_CORE_URL / JARVIS_UI_STATE (see src-tauri/src/main.rs).
 
+import { Microphone, Speaker } from "./audio/phone-audio";
 import { OrbRenderer } from "./orb/orb";
 import { ORB_STATES, type CoreEvent, type CoreLink, type LinkStatus, type OrbState, type UiCommand } from "./protocol/types";
 import { MockLink } from "./transport/mock-link";
 import { WsLink } from "./transport/ws-link";
 import { closeWindow, isTauri, launchFlags, minimize, watchMinimized } from "./ui/host";
+import { forgetPairing, isLanPage, isNativeApp, lanCoreUrl, pairingToken, storePairing, takePairingFromUrl } from "./ui/pairing";
 import { Transcript } from "./ui/transcript";
 
 const DEFAULT_CORE_URL = "ws://127.0.0.1:8765";
@@ -48,7 +50,20 @@ const transcript = new Transcript($("log"), $("partial"));
 
 let link: CoreLink | null = null;
 let mock: MockLink | null = null;
-let coreUrl = params.get("core") ?? DEFAULT_CORE_URL;
+const native = isNativeApp(); // the Android app: text and voice
+const lan = native || (!isTauri() && isLanPage()); // or served to a phone browser: text only
+// The app, or the page over an https tunnel (a secure context, so the browser allows the microphone).
+const audio = native || (lan && location.protocol === "https:");
+const textOnly = lan && !audio;
+const mic = new Microphone();
+const speaker = new Speaker();
+const pairScreen = $("pair");
+takePairingFromUrl(); // also on the PC: in tunnel mode the launcher's link carries the code
+if (lan) {
+  app.classList.add("lan");
+  if (native) app.classList.add("native");
+}
+let coreUrl = lan ? lanCoreUrl() : (params.get("core") ?? DEFAULT_CORE_URL);
 let lastStatus: LinkStatus | null = null;
 let pttDown = false;
 
@@ -95,6 +110,12 @@ function handleEvent(ev: CoreEvent) {
     case "assistantDelta":
       transcript.assistantDelta(ev.text);
       break;
+    case "audioStart":
+      speaker.begin(ev.rate);
+      break;
+    case "audioEnd":
+      if (ev.cancelled) speaker.flush();
+      break;
     case "assistantDone":
       if (ev.finishReason === "cancelled") transcript.interrupt();
       else transcript.assistantDone(ev.text);
@@ -111,7 +132,7 @@ function handleStatus(status: LinkStatus, detail?: string) {
   linkText.textContent = status === "mock" ? "demo" : status;
   linkEl.title = detail ? `${status} — ${detail}` : status;
   const usable = status === "connected" || status === "mock";
-  btnPtt.disabled = !usable;
+  btnPtt.disabled = !usable || textOnly; // browser microphones need HTTPS
   btnSend.disabled = !usable;
   if (status !== lastStatus) {
     if (status === "connected") transcript.add("system", `connected to ${coreUrl}`);
@@ -137,7 +158,13 @@ function useLink(useMock: boolean, pinned?: OrbState) {
     link = mock;
   } else {
     mock = null;
-    link = new WsLink(coreUrl);
+    const ws = new WsLink(coreUrl, pairingToken() ?? undefined, audio);
+    if (audio) ws.onBinary((pcm) => speaker.push(pcm));
+    ws.onUnauthorized(() => {
+      forgetPairing();
+      showPairing("That code was not accepted. Paste the current pairing link from the PC.");
+    });
+    link = ws;
   }
   link.onEvent(handleEvent);
   link.onStatus(handleStatus);
@@ -150,12 +177,38 @@ function send(cmd: UiCommand) {
   link?.send(cmd);
 }
 
+// ---- phone pairing ----------------------------------------------------------------
+
+function showPairing(message?: string) {
+  if (message) $("pair-message").textContent = message;
+  pairScreen.hidden = false;
+}
+
+$("pair-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!storePairing($<HTMLInputElement>("pair-code").value, $<HTMLInputElement>("pair-host").value)) {
+    showPairing(native ? "Paste the whole pairing link, or fill in both the PC address and the code." : "Enter the code.");
+    return;
+  }
+  $<HTMLInputElement>("pair-code").value = "";
+  pairScreen.hidden = true;
+  coreUrl = lanCoreUrl();
+  useLink(false);
+});
+if (lan) window.addEventListener("hashchange", () => location.reload()); // a new link opened in this tab
+if (native) {
+  $("pair-host").hidden = false;
+  linkEl.addEventListener("click", () => showPairing("Enter a new pairing link, or the PC address and code."));
+  $("btn-pair-close").addEventListener("click", () => (pairScreen.hidden = true));
+}
+
 // ---- input: text, PTT, shortcuts -------------------------------------------------
 
 function submitText() {
   const text = input.value.trim();
   if (!text || btnSend.disabled) return;
   input.value = "";
+  if (audio) speaker.unlock();
   transcript.add("user", text);
   send({ kind: "userText", text });
 }
@@ -165,7 +218,25 @@ function setPtt(down: boolean, notify = true) {
   if (down && btnPtt.disabled) return;
   pttDown = down;
   btnPtt.classList.toggle("active", down);
+  if (audio) {
+    if (down) {
+      speaker.flush();
+      speaker.unlock();
+    } else mic.stop();
+  }
   if (notify) send({ kind: down ? "pttStart" : "pttStop" });
+  if (audio && down) void record();
+}
+
+async function record() {
+  const ws = link as WsLink;
+  try {
+    await mic.start((pcm) => ws.sendBinary(pcm));
+  } catch (e) {
+    setPtt(false, false);
+    send({ kind: "cancel" });
+    transcript.add("error", `Microphone: ${e instanceof Error ? e.message : e}. Allow it for JARVIS in Android settings.`);
+  }
 }
 
 btnSend.addEventListener("click", submitText);
@@ -263,5 +334,16 @@ updateStats();
   else if (flags.mock !== null) useMock = flags.mock;
   else useMock = localStorage.getItem(LS_MOCK) === "1";
   orb.start();
+  if (lan) {
+    if (textOnly) {
+      btnPtt.title = "Voice needs the JARVIS app";
+      transcript.add("system", "Phone mode: type your messages. Voice needs the JARVIS app.");
+    } else transcript.add("system", "Hold the microphone button to talk. Tap the status at the top to change PC.");
+    if (!pairingToken()) {
+      showPairing();
+      return;
+    }
+    useMock = false;
+  }
   useLink(useMock, pinned);
 })();

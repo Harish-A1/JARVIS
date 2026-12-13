@@ -7,7 +7,7 @@
 // - A protocol MAJOR mismatch (fatal unsupported_version error / close 4001)
 //   stops reconnecting: retrying cannot succeed until one side is updated.
 
-import { CLOSE_UNSUPPORTED_VERSION, decode, encode } from "../protocol/adapter";
+import { CLOSE_UNAUTHORIZED, CLOSE_UNSUPPORTED_VERSION, decode, encode } from "../protocol/adapter";
 import type { CoreEvent, CoreLink, LinkStatus, UiCommand } from "../protocol/types";
 
 const MIN_BACKOFF_MS = 500;
@@ -23,7 +23,25 @@ export class WsLink implements CoreLink {
   private attempts = 0;
   private fatal: string | null = null;
 
-  constructor(private readonly url: string) {}
+  private unauthorizedCb: (() => void) | null = null;
+
+  private binaryCb: ((pcm: ArrayBuffer) => void) | null = null;
+
+  /** `audio`: this device records and plays speech itself (phone app). */
+  constructor(private readonly url: string, private readonly token?: string, private readonly audio = false) {}
+
+  onBinary(cb: (pcm: ArrayBuffer) => void) {
+    this.binaryCb = cb;
+  }
+
+  sendBinary(pcm: ArrayBuffer) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(pcm);
+  }
+
+  /** The core refused the pairing code (LAN only). The link stops retrying. */
+  onUnauthorized(cb: () => void) {
+    this.unauthorizedCb = cb;
+  }
 
   onEvent(cb: (ev: CoreEvent) => void) {
     this.eventCbs.push(cb);
@@ -50,7 +68,14 @@ export class WsLink implements CoreLink {
   }
 
   send(cmd: UiCommand) {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(encode(cmd)));
+    if (this.ws?.readyState !== WebSocket.OPEN) return;
+    const msg = encode(cmd);
+    const auth = cmd.kind === "hello" && this.token ? { token: this.token } : undefined;
+    const extra = {
+      ...(auth ? { auth } : {}),
+      ...(cmd.kind === "hello" && this.audio ? { capabilities: ["audio_stream"] } : {}),
+    };
+    this.ws.send(JSON.stringify({ ...msg, payload: { ...msg.payload, ...extra } }));
   }
 
   private emitStatus(s: LinkStatus, d?: string) {
@@ -69,6 +94,7 @@ export class WsLink implements CoreLink {
       return;
     }
     this.ws = ws;
+    ws.binaryType = "arraybuffer";
     ws.onopen = () => {
       this.backoff = MIN_BACKOFF_MS;
       this.attempts = 0;
@@ -76,7 +102,10 @@ export class WsLink implements CoreLink {
       this.send({ kind: "hello" });
     };
     ws.onmessage = (m) => {
-      if (typeof m.data !== "string") return;
+      if (typeof m.data !== "string") {
+        this.binaryCb?.(m.data as ArrayBuffer);
+        return;
+      }
       const ev = decode(m.data);
       if (!ev) return;
       if (ev.kind === "error" && ev.fatal && ev.code === "unsupported_version") this.fatal = ev.message || ev.code;
@@ -84,6 +113,12 @@ export class WsLink implements CoreLink {
     };
     ws.onclose = (e) => {
       this.ws = null;
+      if (e.code === CLOSE_UNAUTHORIZED) {
+        this.running = false;
+        this.emitStatus("disconnected", "not paired");
+        this.unauthorizedCb?.();
+        return;
+      }
       if (e.code === CLOSE_UNSUPPORTED_VERSION || this.fatal) {
         this.running = false;
         this.emitStatus("disconnected", `protocol version mismatch (${this.fatal ?? "close 4001"}); not retrying`);

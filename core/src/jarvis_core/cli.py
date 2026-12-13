@@ -12,9 +12,10 @@ from pathlib import Path
 from . import __version__
 from .assistant import Assistant
 from .backends import build_engines
-from .config import Config, ConfigError, apply_env, load_config
+from .config import Config, ConfigError, apply_env, load_config, repo_root
 from .events import EventHub
 from .interfaces import EngineError
+from .lan import load_token, pairing_url, print_pairing, resolve_lan_host, start_static_server
 from .server import CoreServer
 
 log = logging.getLogger("jarvis_core")
@@ -26,6 +27,7 @@ _CLI_TO_CFG = {
     "max_tokens": "llm_max_tokens", "temperature": "llm_temperature", "reasoning": "llm_reasoning",
     "stt": "stt", "stt_mock_script": "stt_mock_script", "tts": "tts", "tts_voice": "tts_voice",
     "audio_in": "audio_in", "audio_out": "audio_out", "mock_speed": "mock_speed",
+    "lan": "lan", "lan_host": "lan_host", "tunnel": "tunnel", "public_url": "public_url",
 }
 
 
@@ -58,6 +60,13 @@ def parse_args(argv: list[str] | None = None) -> Config:
     p.add_argument("--mock-speed", type=float, help="time compression for mocks")
     p.add_argument("--allow-origin", action="append", default=None, metavar="ORIGIN",
                    help="extra allowed browser Origin (repeatable; 'http://host:*' = any port)")
+    p.add_argument("--lan", action="store_true", default=None,
+                   help="allow a paired phone on the home network (serves the web UI too)")
+    p.add_argument("--lan-host", help="LAN IPv4 to listen on (default: auto-detect)")
+    p.add_argument("--tunnel", action="store_true", default=None,
+                   help="internet mode: serve UI + /ws on 127.0.0.1:<ui_port> for a tunnel; all clients need the token")
+    p.add_argument("--public-url", help="the tunnel's https URL (for the Origin check and the pairing link)")
+    p.add_argument("--new-token", action="store_true", help="replace the pairing token (unpairs all phones)")
     p.add_argument("-v", "--verbose", action="store_true")
     a = p.parse_args(argv)
 
@@ -83,6 +92,9 @@ def parse_args(argv: list[str] | None = None) -> Config:
         cfg.allowed_origins = tuple(cfg.allowed_origins) + tuple(a.allow_origin)
     if a.demo:
         cfg.apply_demo()
+    if a.new_token:
+        load_token(cfg.data_dir or repo_root() / "data", regenerate=True)
+        log.info("new pairing token written; paired phones must pair again")
     return cfg
 
 
@@ -90,9 +102,24 @@ async def run(cfg: Config) -> None:
     hub = EventHub()
     engines = build_engines(cfg)
     assistant = Assistant(cfg, engines, hub)
-    server = CoreServer(assistant, hub, cfg.host, cfg.port, cfg.allowed_origins)
+    lan_host = token = web = None
+    origins = cfg.allowed_origins
+    if cfg.lan:
+        lan_host = resolve_lan_host(cfg.lan_host)
+        origins = (*origins, f"http://{lan_host}:{cfg.ui_port}")
+    if cfg.lan or cfg.tunnel:
+        token = load_token(cfg.data_dir or repo_root() / "data")
+    if cfg.tunnel and cfg.public_url:
+        origins = (*origins, cfg.public_url.rstrip("/"))
+    server = CoreServer(assistant, hub, cfg.host, cfg.port, origins, lan_host=lan_host, token=token,
+                        tunnel_port=cfg.ui_port if cfg.tunnel else None, web_root=repo_root() / "ui" / "dist")
     await assistant.start()
     await server.start()
+    if lan_host:
+        web = start_static_server(repo_root() / "ui" / "dist", lan_host, cfg.ui_port)
+        print_pairing(pairing_url(lan_host, cfg.ui_port, token, server.port))
+    if cfg.tunnel and cfg.public_url:
+        print_pairing(f"{cfg.public_url.rstrip('/')}/#pair={token}", internet=True)
     log.info("config: %s%s", ", ".join(cfg.sources) or "built-in defaults",
              f" (profile: {cfg.profile})" if cfg.profile else "")
     log.info("backends: %s%s", engines.names(), "  [DEMO MODE]" if cfg.demo else "")
@@ -110,6 +137,9 @@ async def run(cfg: Config) -> None:
     finally:
         log.info("shutting down")
         health.cancel()
+        if web is not None:
+            web.shutdown()
+            web.server_close()
         await server.close()
         await assistant.aclose()
 

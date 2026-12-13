@@ -15,10 +15,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Literal
 
-PROTOCOL_VERSION = "1.0"
+PROTOCOL_VERSION = "1.1"
 PROTOCOL_MAJOR = int(PROTOCOL_VERSION.split(".")[0])
 MAX_USER_TEXT = 8000
 CLOSE_UNSUPPORTED_VERSION = 4001
+CLOSE_UNAUTHORIZED = 4003
 
 Direction = Literal["core_to_ui", "ui_to_core"]
 
@@ -27,6 +28,7 @@ class ErrorCode(StrEnum):
     INVALID_MESSAGE = "invalid_message"
     UNKNOWN_TYPE = "unknown_type"
     UNSUPPORTED_VERSION = "unsupported_version"
+    UNAUTHORIZED = "unauthorized"
     INVALID_STATE = "invalid_state"
     LLM_UNAVAILABLE = "llm_unavailable"
     LLM_ERROR = "llm_error"
@@ -123,6 +125,10 @@ def _capabilities(v: Any) -> str | None:
     return None if len(set(v)) == len(v) else "must not contain duplicates"
 
 
+def _rate(v: Any) -> str | None:
+    return None if isinstance(v, int) and not isinstance(v, bool) and v > 0 else "must be a positive integer"
+
+
 _turn_id = _str(1, 128)
 _state = _enum(*STATES)
 
@@ -145,6 +151,12 @@ CORE_TO_UI: dict[str, FieldSpec] = {
         "turn_id": (_turn_id, False),
         "finish_reason": (_enum("stop", "length", "cancelled", "error"), False),
     },
+    "audio.start": {
+        "format": (_enum("pcm_s16le"), True),
+        "rate": (_rate, True),
+        "channels": (_rate, True),
+    },
+    "audio.end": {"cancelled": (_bool, False)},
     "error": {
         "code": (_regex(_CODE_RE), True),
         "message": (_str(), True),
@@ -153,8 +165,15 @@ CORE_TO_UI: dict[str, FieldSpec] = {
         "ref_id": (_str(), False),
     },
 }
+def _auth(v: Any) -> str | None:
+    if not isinstance(v, dict) or not isinstance(v.get("token"), str) or not 1 <= len(v["token"]) <= 256:
+        return "must be an object with a token string"
+    return None
+
+
 UI_TO_CORE: dict[str, FieldSpec] = {
-    "hello": {"client": (_str(1), True), "protocol_version": (_regex(_VERSION_RE), True)},
+    "hello": {"client": (_str(1), True), "protocol_version": (_regex(_VERSION_RE), True), "auth": (_auth, False),
+              "capabilities": (_capabilities, False)},
     "user.text": {"text": (_str(1, MAX_USER_TEXT, nonblank=True), True)},
     "ptt.start": {},
     "ptt.stop": {},

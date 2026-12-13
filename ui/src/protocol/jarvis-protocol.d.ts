@@ -1,10 +1,10 @@
 /**
- * JARVIS core <-> UI WebSocket protocol v1.0 — TypeScript mirror of
+ * JARVIS core <-> UI WebSocket protocol v1.1 — TypeScript mirror of
  * protocol/schema/jarvis-protocol.schema.json (the schema is the source of truth).
  * See protocol/README.md for semantics.
  */
 
-export const PROTOCOL_VERSION = "1.0";
+export const PROTOCOL_VERSION = "1.1";
 
 export type AssistantState = "idle" | "listening" | "thinking" | "speaking" | "error";
 
@@ -46,7 +46,7 @@ export type AssistantDone = Envelope<"assistant.done", {
   finish_reason?: "stop" | "length" | "cancelled" | "error";
 }>;
 export type ErrorCode =
-  | "invalid_message" | "unknown_type" | "unsupported_version" | "invalid_state"
+  | "invalid_message" | "unknown_type" | "unsupported_version" | "unauthorized" | "invalid_state"
   | "llm_unavailable" | "llm_error" | "stt_error" | "tts_error" | "audio_error" | "internal"
   | (string & {}); // unknown codes must be handled generically
 export type ErrorMessage = Envelope<"error", {
@@ -57,12 +57,17 @@ export type ErrorMessage = Envelope<"error", {
   ref_id?: string;
 }>;
 
+/** Speech for this client follows as binary frames (PCM) until audio.end. */
+export type AudioStart = Envelope<"audio.start", { format: "pcm_s16le"; rate: number; channels: number }>;
+export type AudioEnd = Envelope<"audio.end", { cancelled?: boolean }>;
+
 export type CoreToUi =
+  | AudioStart | AudioEnd
   | CoreHello | StateChanged | AudioLevel | TranscriptPartial | TranscriptFinal
   | AssistantDelta | AssistantDone | ErrorMessage;
 
 // ---------------------------------------------------------------- ui -> core
-export type UiHello = Envelope<"hello", { client: string; protocol_version: string }>;
+export type UiHello = Envelope<"hello", { client: string; protocol_version: string; auth?: { token: string }; capabilities?: string[] }>;
 /** 1–8000 chars, must contain non-whitespace. */
 export type UserText = Envelope<"user.text", { text: string }>;
 export type PttStart = Envelope<"ptt.start", Empty>;

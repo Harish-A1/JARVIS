@@ -17,7 +17,10 @@ export type CoreEvent =
   | { kind: "transcriptFinal"; text: string }
   | { kind: "assistantDelta"; text: string }
   | { kind: "assistantDone"; text: string; finishReason?: "stop" | "length" | "cancelled" | "error" }
-  | { kind: "error"; code: string; message: string; fatal?: boolean };
+  | { kind: "error"; code: string; message: string; fatal?: boolean }
+  /** Phone app only: speech for this device follows as binary frames. */
+  | { kind: "audioStart"; rate: number }
+  | { kind: "audioEnd"; cancelled: boolean };
 
 /** Commands sent from the UI to the core. */
 export type UiCommand =

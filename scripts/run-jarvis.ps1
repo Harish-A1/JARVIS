@@ -14,6 +14,8 @@
   .\scripts\run-jarvis.ps1 -Backend vulkan     # use the Vulkan llama-server build
   .\scripts\run-jarvis.ps1 -Model .\data\models\llm\Qwen3.5-0.8B-Q4_K_M.gguf
   .\scripts\run-jarvis.ps1 -Profile low-memory # Qwen3.5-0.8B: ~1.4 GB less RAM, weaker answers
+  .\scripts\run-jarvis.ps1 -Lan                # also allow a paired phone on your home Wi-Fi
+  .\scripts\run-jarvis.ps1 -Tunnel             # also reachable from the internet (read the warnings first)
   .\scripts\run-jarvis.ps1 -Demo               # everything mocked, no model needed
 #>
 [CmdletBinding()]
@@ -23,7 +25,10 @@ param(
     [ValidateSet('cpu', 'vulkan')][string]$Backend,
     [string]$Model,
     [string]$Profile,
-    [switch]$Demo
+    [switch]$Demo,
+    [switch]$Lan,
+    [switch]$NewToken,
+    [switch]$Tunnel
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,6 +50,9 @@ if ($Ui)      { $launcherArgs += @('--ui', $Ui) }
 if ($Backend) { $launcherArgs += @('--backend', $Backend) }
 if ($Model)   { $launcherArgs += @('--model', $Model) }
 if ($Profile) { $launcherArgs += @('--profile', $Profile) }
+if ($Tunnel)   { $launcherArgs += '--tunnel' }
+if ($Lan)      { $launcherArgs += '--lan' }
+if ($NewToken) { $launcherArgs += '--new-token' }
 if ($Demo)    { $launcherArgs += '--demo' }
 
 & $venvPy @launcherArgs

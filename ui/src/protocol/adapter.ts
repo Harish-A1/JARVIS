@@ -13,10 +13,12 @@
 import type { UiToCore } from "./jarvis-protocol";
 import { ORB_STATES, type AudioSource, type CoreEvent, type OrbState, type UiCommand } from "./types";
 
-export const PROTOCOL_VERSION = "1.0";
+export const PROTOCOL_VERSION = "1.1";
 export const CLIENT_NAME = "jarvis-ui/0.1";
 /** WebSocket close code the core uses for a protocol MAJOR mismatch. */
 export const CLOSE_UNSUPPORTED_VERSION = 4001;
+/** Close code for a LAN client without the right pairing token. */
+export const CLOSE_UNAUTHORIZED = 4003;
 
 export interface WireMessage {
   type: string;
@@ -62,6 +64,8 @@ const WIRE_IN: Record<string, Decoder> = {
     const finishReason = fr === "stop" || fr === "length" || fr === "cancelled" || fr === "error" ? fr : undefined;
     return { kind: "assistantDone", text: str(p.text), finishReason };
   },
+  "audio.start": (p) => ({ kind: "audioStart", rate: num(p.rate, 24000) }),
+  "audio.end": (p) => ({ kind: "audioEnd", cancelled: p.cancelled === true }),
   error: (p) => ({ kind: "error", code: str(p.code, "unknown"), message: str(p.message), fatal: p.fatal === true }),
 };
 
@@ -131,6 +135,10 @@ export function encodeEvent(ev: CoreEvent): WireMessage {
       return { ...base, type: "assistant.delta", payload: { text: ev.text } };
     case "assistantDone":
       return { ...base, type: "assistant.done", payload: { text: ev.text, ...(ev.finishReason ? { finish_reason: ev.finishReason } : {}) } };
+    case "audioStart":
+      return { ...base, type: "audio.start", payload: { format: "pcm_s16le", rate: ev.rate, channels: 1 } };
+    case "audioEnd":
+      return { ...base, type: "audio.end", payload: { cancelled: ev.cancelled } };
     case "error":
       return { ...base, type: "error", payload: { code: ev.code, message: ev.message, ...(ev.fatal ? { fatal: true } : {}) } };
   }

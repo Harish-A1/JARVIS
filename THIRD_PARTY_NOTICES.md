@@ -16,4 +16,5 @@ their own licences.
 | Kokoro-82M | speech synthesis model | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M |
 | espeak-ng data (bundled with the Kokoro download and sherpa-onnx) | pronunciation data | GPL-3.0 | https://github.com/espeak-ng/espeak-ng |
 | Tauri | desktop shell | MIT or Apache-2.0 | https://github.com/tauri-apps/tauri |
+| cloudflared (only with `-Tunnel`) | internet access tunnel | Apache-2.0 | https://github.com/cloudflare/cloudflared |
 | LibriSpeech (subset, fetched only by the benchmark scripts) | STT benchmark audio and transcripts | CC-BY-4.0 | https://www.openslr.org/12 |

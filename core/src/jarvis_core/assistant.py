@@ -24,17 +24,27 @@ from .chunker import SentenceChunker, speakable
 from .config import Config
 from .events import EventHub
 from .history import History
-from .interfaces import AudioError, ChatMessage, EngineError
+from .interfaces import AudioError, AudioInput, AudioOutput, ChatMessage, EngineError
 from .protocol import PROTOCOL_VERSION, ErrorCode, IdGenerator, Message
 from .state import State, StateMachine, Transition, Trigger
 
 log = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True, eq=False)
+class ClientAudio:
+    """The microphone and speaker of a connected client that streams audio."""
+
+    input: AudioInput
+    output: AudioOutput
+
+
 @dataclass
 class Turn:
     id: str
     stop_capture: asyncio.Event = field(default_factory=asyncio.Event)
+    speak: bool = True  # False for a remote client without audio: nothing is spoken anywhere
+    client: ClientAudio | None = None  # whose mic/speaker this turn uses; None = this PC's
 
 
 class Assistant:
@@ -53,6 +63,7 @@ class Assistant:
         self._system_prompt = cfg.resolved_system_prompt()
         self._level_last: dict[str, float] = {}
         self._stt_ready = False
+        self._stt_loading: asyncio.Future[None] | None = None
 
     # ------------------------------------------------------------------ lifecycle / info
 
@@ -61,17 +72,21 @@ class Assistant:
         return self.sm.state
 
     def capabilities(self) -> list[str]:
-        caps = ["text_input", "ptt", "stt", "audio_level", "cancel"]
+        caps = ["text_input", "ptt", "stt", "audio_level", "audio_stream", "cancel"]
         if self.engines.tts is not None:
             caps.insert(3, "tts")
         if self.cfg.demo:
             caps.append("demo")
         return caps
 
-    def hello_payload(self) -> dict[str, Any]:
+    def hello_payload(self, *, text_only: bool = False) -> dict[str, Any]:
+        """``text_only``: for a remote client that cannot use voice (e.g. the phone browser)."""
+        caps = self.capabilities()
+        if text_only:
+            caps = [c for c in caps if c in ("text_input", "cancel", "demo")]
         return {
             "protocol_version": PROTOCOL_VERSION,
-            "capabilities": self.capabilities(),
+            "capabilities": caps,
             "server": {"name": "jarvis-core", "version": __version__},
             "backends": self.engines.names(),
         }
@@ -125,16 +140,17 @@ class Assistant:
 
     # ------------------------------------------------------------------ inputs (ui -> core)
 
-    async def handle(self, msg: Message) -> None:
+    async def handle(self, msg: Message, *, remote: bool = False, client: ClientAudio | None = None) -> None:
         """Dispatch a validated ui->core message (``hello`` is handled by the server)."""
         async with self._lock:
             match msg.type:
                 case "user.text":
-                    await self._start_text_turn(msg.payload["text"].strip())
+                    await self._start_text_turn(msg.payload["text"].strip(), speak=client is not None or not remote,
+                                                client=client)
                 case "ptt.start":
-                    await self._start_voice_turn()
+                    await self._start_voice_turn(client)
                 case "ptt.stop":
-                    self._ptt_stop()
+                    self._ptt_stop(client)
                 case "cancel":
                     await self._cancel()
                 case _:
@@ -164,8 +180,8 @@ class Assistant:
 
     # ------------------------------------------------------------------ turn control
 
-    def _new_turn(self) -> Turn:
-        self._turn = Turn(self._turn_ids())
+    def _new_turn(self, speak: bool = True, client: ClientAudio | None = None) -> Turn:
+        self._turn = Turn(self._turn_ids(), speak=speak, client=client)
         return self._turn
 
     async def _preempt(self) -> None:
@@ -180,25 +196,25 @@ class Assistant:
     def _spawn(self, turn: Turn, work: Callable[[], Awaitable[None]]) -> None:
         self._task = asyncio.create_task(self._guard(turn, work), name=f"turn-{turn.id}")
 
-    async def _start_text_turn(self, text: str) -> None:
+    async def _start_text_turn(self, text: str, speak: bool = True, client: ClientAudio | None = None) -> None:
         if not text:
             return
         await self._preempt()
-        turn = self._new_turn()
+        turn = self._new_turn(speak, client)
         self.sm.fire(Trigger.USER_TEXT, turn.id)
         self._spawn(turn, lambda: self._reply(turn, text))
 
-    async def _start_voice_turn(self) -> None:
+    async def _start_voice_turn(self, client: ClientAudio | None = None) -> None:
         if self.state is State.LISTENING:
             return  # already capturing (e.g. key auto-repeat)
         await self._preempt()
-        turn = self._new_turn()
+        turn = self._new_turn(client=client)
         self.sm.fire(Trigger.PTT_START, turn.id)
         self._spawn(turn, lambda: self._voice(turn))
 
-    def _ptt_stop(self) -> None:
-        if self.state is not State.LISTENING or self._turn is None:
-            return  # capture already ended on its own; harmless
+    def _ptt_stop(self, client: ClientAudio | None = None) -> None:
+        if self.state is not State.LISTENING or self._turn is None or self._turn.client is not client:
+            return  # capture already ended on its own, or someone else's button; harmless
         self._turn.stop_capture.set()
         self.sm.fire(Trigger.PTT_STOP, self._turn.id)  # immediate UI feedback
 
@@ -230,17 +246,24 @@ class Assistant:
     # ------------------------------------------------------------------ voice capture
 
     async def _voice(self, turn: Turn) -> None:
+        audio_in = turn.client.input if turn.client else self.engines.audio_in
         if not self._stt_ready:
-            if not self.engines.audio_in.available():
+            if not audio_in.available():
                 raise AudioError("No microphone available. Connect one, or set [audio] input = "
                                  "\"wav:<file>\" to test voice input.")
-            log.info("loading %s STT on first use...", self.engines.stt.name)
-            await self.engines.stt.start()
+            if self._stt_loading is None:
+                log.info("loading %s STT on first use...", self.engines.stt.name)
+                self._stt_loading = asyncio.ensure_future(self.engines.stt.start())
+            try:
+                await asyncio.shield(self._stt_loading)  # a cancelled turn must not load it twice
+            except Exception:
+                self._stt_loading = None
+                raise
             self._stt_ready = True
         stream = self.engines.stt.create_stream()
         captured = 0.0
         try:
-            async for chunk in self.engines.audio_in.capture(turn.stop_capture):
+            async for chunk in audio_in.capture(turn.stop_capture):
                 self._level("mic", rms(chunk.samples()))
                 captured += chunk.duration
                 partial = await stream.accept(chunk)
@@ -276,7 +299,7 @@ class Assistant:
         self.history.add(user_text, reply)
 
     async def _reply(self, turn: Turn, user_text: str) -> None:
-        tts = self.engines.tts
+        tts = self.engines.tts if turn.speak else None
         sentences: asyncio.Queue[str | None] = asyncio.Queue()
         speaker = asyncio.create_task(self._speak(turn, sentences)) if tts else None
         # Short first chunk => speech starts after a few tokens (see SentenceChunker).
@@ -327,7 +350,7 @@ class Assistant:
     async def _speak(self, turn: Turn, sentences: asyncio.Queue[str | None]) -> None:
         """Synthesise ahead while playing: a producer turns sentences into audio (bounded queue)
         and this coroutine plays it, so sentence N+1 is synthesised during sentence N."""
-        tts, out = self.engines.tts, self.engines.audio_out
+        tts, out = self.engines.tts, turn.client.output if turn.client else self.engines.audio_out
         assert tts is not None
         audio: asyncio.Queue[AudioChunk | BaseException | None] = asyncio.Queue(maxsize=8)
 

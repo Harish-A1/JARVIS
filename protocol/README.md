@@ -1,4 +1,4 @@
-# JARVIS core ⇄ UI event protocol — v1.0
+# JARVIS core ⇄ UI event protocol — v1.1
 
 The UI (Tauri/WebView2) and `jarvis-core` (Python) talk over **one local WebSocket**:
 
@@ -54,7 +54,7 @@ receivers (that is how minor versions add fields).
 
 | `type` | `payload` | Notes |
 |---|---|---|
-| `hello` | `client: string`, `protocol_version: "1.0"` | Should be the first message the UI sends. |
+| `hello` | `client: string`, `protocol_version: "1.1"`, `auth?: {token}` | Should be the first message the UI sends. |
 | `user.text` | `text` (1–8000 chars, not all whitespace) | Typed input. Starts a turn (pre-empts any running turn). |
 | `ptt.start` | `{}` | Push-to-talk pressed: start capturing (pre-empts any running turn, e.g. interrupts speech). |
 | `ptt.stop` | `{}` | Push-to-talk released: finish capture, transcribe, reply. |
@@ -140,6 +140,7 @@ core→ transcript.final {text:"What's the time?", turn_id:"t-2"}
 | `invalid_message` | Not JSON / fails schema | no |
 | `unknown_type` | Valid envelope, unknown `type` | no |
 | `unsupported_version` | Client MAJOR ≠ core MAJOR (`fatal:true`, close 4001) | no |
+| `unauthorized` | LAN client without the right pairing token (`fatal:true`, close **4003**) | no |
 | `invalid_state` | Reserved: a request that is impossible in the current state | no |
 | `llm_unavailable` | Cannot connect to the LLM server | → `error` → `idle` |
 | `llm_error` | LLM server returned an error / bad stream | → `error` → `idle` |
@@ -163,6 +164,50 @@ UIs must handle unknown codes generically (show `message`).
 
 ## 7. Changelog
 
+* **1.1**: audio streaming (§9); optional `hello.auth.token`, error `unauthorized` / close code 4003 (LAN pairing, §8).
+  Loopback clients are unaffected; 1.0 clients keep working on loopback.
+
 * **1.0** (Phase 0) — initial version, from the draft. Additions over the draft (all optional):
   `turn_id`, `state.changed.previous`, `assistant.done.finish_reason`, `error.fatal`, `error.ref_id`,
   `error.turn_id`, `hello.server`, `hello.backends`. `ts` fixed as epoch-milliseconds integer.
+
+## 8. LAN access and pairing (opt-in)
+
+Off by default: the core listens on loopback only. With `[core] lan = true` (or `run-jarvis.ps1 -Lan`)
+it also listens on one home-network IPv4 (WebSocket `:8765`) and serves the web UI over HTTP (`:8766`).
+
+* A **non-loopback** client's first frame must be `hello` with `auth.token`, within 10 s. Until then it
+  receives nothing. A wrong or missing token gets `error{unauthorized}` after a short delay and close
+  4003; repeated failures from one address are refused for a minute.
+* The token (192 random bits) is stored in the data directory and printed as
+  `http://<pc>:8766/#pair=<token>`. The fragment is never sent to a server; the UI keeps it in
+  `localStorage` and removes it from the address bar.
+* A LAN turn never plays on the PC speakers or records the PC microphone (§9).
+* One conversation is shared. All clients receive the same events; new input from any client
+  pre-empts the running turn, and `cancel` from any client cancels it. A client does not receive the
+  text typed on another client.
+* Traffic is **unencrypted HTTP/WebSocket**: use it on a trusted home network only.
+
+**Internet (tunnel) mode** (`run-jarvis.ps1 -Tunnel`): UI files and the WebSocket (path `/ws`) are also
+served on `127.0.0.1:8766` for a tunnel to forward to. **Every** client, loopback included, must present
+the token. Requests carrying proxy headers (`CF-Connecting-IP`, `X-Forwarded-For`, `Cf-Ray`) are always
+treated as remote. After 10 failures in a minute an address (as reported by the proxy) is refused for 5 minutes.
+
+## 9. Audio streaming (phone app, 1.1)
+
+A client that records and plays audio itself says so in its hello:
+`hello {client, protocol_version, capabilities: ["audio_stream"], auth?}`. Binary WebSocket frames
+then carry raw PCM (signed 16-bit little-endian, mono).
+
+* **Microphone, client to core:** `ptt.start`, then binary frames at **16 000 Hz** (about 20-100 ms
+  each), then `ptt.stop`. Frames outside push-to-talk are ignored. Capture also ends after 10 s
+  without frames.
+* **Speech, core to client:** `audio.start {format: "pcm_s16le", rate, channels: 1}`, binary frames,
+  then `audio.end {cancelled}`. Sent only to the client that started the turn, paced at about real
+  time. On `cancelled: true` the client drops what it has queued. `audio.level` (`tts`) is broadcast
+  as usual.
+* Turns from such a client use **its** speaker, never the PC's, whether it connects over the LAN or
+  through a local port forward.
+* A LAN client **without** `audio_stream` (the phone browser) is text only; its `hello.capabilities`
+  from the core list just `text_input`, `cancel` (and `demo`), and `ptt.start` is rejected.
+* Authentication (§8) applies before any frame is accepted.

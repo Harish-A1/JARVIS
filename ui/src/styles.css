@@ -223,3 +223,35 @@ html:not(.host) .host-only { display: none; }
   border-radius: 6px;
   pointer-events: none;
 }
+
+/* ---- phone over LAN ---------------------------------------------------------------- */
+.pair { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(3, 8, 14, 0.96); }
+.pair[hidden] { display: none; }
+.pair form { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; text-align: center; }
+.pair h1 { font-size: 18px; margin: 0; color: var(--accent); }
+.pair p { margin: 0; color: var(--muted); }
+.pair input, .pair button { font: inherit; font-size: 16px; padding: 12px; border-radius: 10px;
+  border: 1px solid rgba(var(--accent-rgb), 0.4); background: rgba(255, 255, 255, 0.04); color: var(--text); }
+#app.lan #btn-demo { display: none; }
+
+@media (max-width: 600px) and (orientation: portrait) {
+  html, body, #app { height: 100vh; height: 100dvh; }
+  .titlebar { padding-top: env(safe-area-inset-top); }
+  #app.panel-open .panel { height: 48%; }
+  .msg { font-size: 15px; max-width: 92%; }
+  .inputbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .inputbar input { font-size: 16px; min-width: 0; } /* 16px stops the browser zooming on focus */
+  .ptt, .send { min-width: 44px; min-height: 44px; }
+}
+
+/* ---- Android app ------------------------------------------------------------------- */
+.pair-close { display: none; }
+#app.native .pair-close { display: block; }
+.pair input[hidden] { display: none; }
+#app.native .titlebar { height: auto; min-height: 44px; }
+#app.native #btn-min, #app.native #btn-close { display: none; }
+#app.native .inputbar { gap: 10px; align-items: center; }
+#app.native .ptt { width: 68px; height: 68px; min-width: 68px; flex: none; border-radius: 50%;
+  touch-action: none; user-select: none; }
+#app.native .ptt svg { width: 30px; height: 30px; }

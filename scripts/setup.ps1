@@ -12,7 +12,7 @@
   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -LowMemory   # also get the 0.8B model
 #>
 [CmdletBinding()]
-param([switch]$LowMemory)
+param([switch]$LowMemory, [switch]$Tunnel)
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -89,5 +89,10 @@ $stt = 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8'
 Get-Archive "$sherpa/asr-models/$stt.tar.bz2" (Join-Path $data "models\stt\$stt") 'tokens.txt' $stt
 $tts = 'kokoro-multi-lang-v1_0'
 Get-Archive "$sherpa/tts-models/$tts.tar.bz2" (Join-Path $data "models\tts\$tts") 'voices.bin' $tts
+
+if ($Tunnel) {   # only for run-jarvis.ps1 -Tunnel (access from the internet)
+    Get-File 'https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-windows-amd64.exe' `
+        (Join-Path $data 'bin\cloudflared\cloudflared-windows-amd64.exe')
+}
 
 Step 'done. Start JARVIS with:  powershell -ExecutionPolicy Bypass -File .\scripts\run-jarvis.ps1'

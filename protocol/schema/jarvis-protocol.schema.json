@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jarvis.local/protocol/1.0/jarvis-protocol.schema.json",
+  "$id": "https://jarvis.local/protocol/1.1/jarvis-protocol.schema.json",
   "title": "JARVIS core <-> UI WebSocket event protocol",
-  "description": "Protocol version 1.0. Every WebSocket text frame carries exactly one JSON message {type, id, ts, payload}. See protocol/README.md for semantics. Validate core->ui frames against #/$defs/CoreToUi and ui->core frames against #/$defs/UiToCore. The root schema accepts a message valid in either direction.",
+  "description": "Protocol version 1.1. Every WebSocket text frame carries exactly one JSON message {type, id, ts, payload}. See protocol/README.md for semantics. Validate core->ui frames against #/$defs/CoreToUi and ui->core frames against #/$defs/UiToCore. The root schema accepts a message valid in either direction.",
   "anyOf": [
     { "$ref": "#/$defs/CoreToUi" },
     { "$ref": "#/$defs/UiToCore" }
@@ -18,6 +18,8 @@
         { "$ref": "#/$defs/TranscriptFinal" },
         { "$ref": "#/$defs/AssistantDelta" },
         { "$ref": "#/$defs/AssistantDone" },
+        { "$ref": "#/$defs/AudioStart" },
+        { "$ref": "#/$defs/AudioEnd" },
         { "$ref": "#/$defs/Error" }
       ]
     },
@@ -179,6 +181,28 @@
         }
       }
     },
+    "AudioStart": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "audio.start" },
+        "payload": {
+          "type": "object",
+          "required": ["format", "rate", "channels"],
+          "properties": {
+            "format": { "enum": ["pcm_s16le"] },
+            "rate": { "type": "integer", "minimum": 1 },
+            "channels": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "AudioEnd": {
+      "allOf": [{ "$ref": "#/$defs/Envelope" }],
+      "properties": {
+        "type": { "const": "audio.end" },
+        "payload": { "type": "object", "properties": { "cancelled": { "type": "boolean" } } }
+      }
+    },
     "Error": {
       "allOf": [{ "$ref": "#/$defs/Envelope" }],
       "properties": {
@@ -188,7 +212,7 @@
           "required": ["code", "message"],
           "properties": {
             "code": {
-              "description": "Machine-readable snake_case code. Known: invalid_message, unknown_type, unsupported_version, invalid_state, llm_unavailable, llm_error, stt_error, tts_error, audio_error, internal. Unknown codes must be handled generically.",
+              "description": "Machine-readable snake_case code. Known: invalid_message, unknown_type, unsupported_version, invalid_state, llm_unavailable, llm_error, unauthorized, stt_error, tts_error, audio_error, internal. Unknown codes must be handled generically.",
               "type": "string", "pattern": "^[a-z][a-z0-9_]*$"
             },
             "message": { "description": "Human-readable description (English, may be shown in the UI).", "type": "string" },
@@ -209,6 +233,16 @@
           "required": ["client", "protocol_version"],
           "properties": {
             "client": { "description": "Free-form client name/version, e.g. \"jarvis-ui/0.1.0\".", "type": "string", "minLength": 1 },
+            "capabilities": {
+              "description": "Client features. audio_stream: the client records and plays audio itself.",
+              "type": "array", "items": { "type": "string" }, "uniqueItems": true
+            },
+            "auth": {
+              "description": "Pairing credential (1.1). Required from non-loopback clients.",
+              "type": "object",
+              "required": ["token"],
+              "properties": { "token": { "type": "string", "minLength": 1, "maxLength": 256 } }
+            },
             "protocol_version": { "$ref": "#/$defs/ProtocolVersion" }
           }
         }

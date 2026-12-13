@@ -1,0 +1,7 @@
+{
+  "appId": "com.jarvis.assistant",
+  "appName": "JARVIS",
+  "webDir": "../ui/dist",
+  "server": { "androidScheme": "http" },
+  "android": { "backgroundColor": "#03080e" }
+}

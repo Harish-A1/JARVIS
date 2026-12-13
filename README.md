@@ -81,6 +81,54 @@ npm run tauri:build      # -> ui\src-tauri\target\release\jarvis-ui.exe
 | `-Model <file.gguf>` | Use another model |
 | `-Demo` | Everything mocked: try the UI without any model |
 
+## Use it from your phone (text chat)
+
+Off by default. To allow a phone on the same home Wi-Fi for one run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run-jarvis.ps1 -Lan
+```
+
+Open the printed `http://<pc-address>:8766/#pair=...` link on the phone (or scan the QR code) for text chat in the
+browser, or use the **Android app** for voice too: see [docs/android-app.md](docs/android-app.md).
+Windows Firewall must allow inbound TCP 8765 and 8766 from your local subnet; run this once in an
+administrator PowerShell:
+
+```powershell
+New-NetFirewallRule -DisplayName "JARVIS phone access" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765-8766 -RemoteAddress LocalSubnet -Profile Private,Public
+```
+
+The rule only admits devices on your local subnet. If Windows Firewall has a *block* rule for
+Python (from an earlier "Cancel" on its prompt), disable it, because block rules take priority. Phone turns are never
+spoken on the PC: the browser is text only, and the app records and plays on the phone. The connection is not encrypted,
+so use it only on a network you trust. `-NewToken` unpairs all phones. Set `lan = true` under
+`[core]` in `config/jarvis.local.toml` to keep it on.
+
+**Known issue:** voice in the Android app works but feels slow (late microphone start and late speech),
+and in one test the spoken reply was not heard. Details: [docs/android-app.md](docs/android-app.md#known-issues).
+
+## Use JARVIS away from home
+
+Opt-in, through a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
+(no account, no router or firewall changes):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Tunnel        # once: downloads cloudflared
+powershell -ExecutionPolicy Bypass -File .\scripts\run-jarvis.ps1 -Tunnel
+```
+
+It prints an `https://<random-words>.trycloudflare.com/#pair=<token>` link. Paste it into the app's pairing
+screen, or open it in a phone browser (where push-to-talk also works, because the page is secure).
+
+**Read before using it:**
+
+* **Anyone who has the link can use JARVIS on your PC.** Do not share it. `-NewToken` revokes it.
+* In this mode every client needs the code, including ones on the PC. The language model server is not exposed.
+* Traffic passes through Cloudflare, which can see the conversation (encrypted to Cloudflare, not end to end).
+* The PC must stay on. The address is different on every run, so you pair again each time.
+* Quick tunnels have no uptime guarantee. A permanent address needs a Cloudflare account and a domain (not set up here).
+* Stop JARVIS (Ctrl+C) to close the tunnel.
+
 ## Configuration
 
 All settings are in [`config/jarvis.toml`](config/jarvis.toml) (model, threads, context size, voice,

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -29,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .lan import load_token
 from .config import ConfigError, default_config_path, load_config, read_toml_layers, repo_root, resolve_in
 
 IS_WINDOWS = os.name == "nt"
@@ -241,6 +243,10 @@ class Launcher:
         self.opts.log_dir = resolve_in(data, self.opts.log_dir)
         self.ui.exe = resolve_in(repo_root(), self.ui.exe)
         self.demo = args.demo
+        self.lan = args.lan or self.core_cfg.lan
+        self.new_token = args.new_token
+        self.tunnel = args.tunnel
+        self.public_url = ""
         self.children: list[Child] = []
         self.log_dir = Path(self.opts.log_dir)
         self.stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -328,6 +334,34 @@ class Launcher:
         raise RuntimeError(f"llama-server not healthy after {self.llama.startup_timeout_s:.0f} s "
                            f"(last log lines):\n{self._tail(child.log if child else None)}")
 
+    def start_tunnel(self) -> None:
+        """A Cloudflare quick tunnel to the core's public port. The URL is new on every run."""
+        exe = Path(self.core_cfg.data_dir) / "bin" / "cloudflared" / "cloudflared-windows-amd64.exe"
+        if not exe.is_file():
+            raise ConfigError(f"cloudflared not found: {exe} (run scripts/setup.ps1 -Tunnel)")
+        say("starting a Cloudflare quick tunnel")
+        child = self._spawn("tunnel", [str(exe), "tunnel", "--no-autoupdate", "--url",
+                                       f"http://127.0.0.1:{self.core_cfg.ui_port}"], log=True)
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline and child.proc.poll() is None:
+            found = re.search(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com",
+                              child.log.read_text(encoding="utf-8", errors="replace"))
+            if found:
+                self.public_url = found.group(0)
+                return
+            time.sleep(0.5)
+        raise RuntimeError(f"the tunnel did not start:\n{self._tail(child.log)}")
+
+    def build_web_ui(self) -> None:
+        """The core serves ui/dist to the phone; rebuild it so it matches the sources (~seconds)."""
+        ui_dir = repo_root() / "ui"
+        npm = shutil.which("npm.cmd" if IS_WINDOWS else "npm")
+        if npm and (ui_dir / "node_modules").is_dir():
+            say("building the web UI for phone access")
+            subprocess.run([npm, "run", "build"], cwd=ui_dir, check=True, stdout=subprocess.DEVNULL)
+        elif not (ui_dir / "dist" / "index.html").is_file():
+            raise ConfigError("the web UI is not built: run scripts/setup.ps1 first")
+
     def start_core(self) -> None:
         c = self.core_cfg
         if port_open(c.host, c.port):
@@ -338,6 +372,14 @@ class Launcher:
             cmd += ["--profile", self.profile]
         if self.demo:
             cmd.append("--demo")
+        if self.lan or self.tunnel:
+            self.build_web_ui()
+            if self.lan:
+                cmd.append("--lan")
+            if self.tunnel:
+                cmd += ["--tunnel", "--public-url", self.public_url]
+            if self.new_token:
+                cmd.append("--new-token")
         child = self._spawn("core", cmd, log=False)
         deadline = time.monotonic() + 30
         while not port_open(c.host, c.port):
@@ -351,7 +393,8 @@ class Launcher:
     def start_ui(self) -> None:
         core_url = f"ws://{self.core_cfg.host}:{self.core_cfg.port}"
         mode = self.ui.mode
-        if mode == "none":
+        if self.tunnel and mode != "none":
+            mode = "vite"  # in tunnel mode this PC must pair too; only the browser UI can
             say(f"UI: none. Connect any client to {core_url} (e.g. jarvis-client)")
             return
         if mode == "auto":
@@ -382,6 +425,8 @@ class Launcher:
             time.sleep(0.2)
         url = self.ui.vite_url + ("&" if "?" in self.ui.vite_url else "?") + f"mock=0&core={core_url}"
         say(f"UI: {url}")
+        if self.tunnel:
+            url += "#pair=" + load_token(self.core_cfg.data_dir)
         open_browser(url)
 
     # ---------------------------------------------------------------- main loop
@@ -392,6 +437,8 @@ class Launcher:
         t0 = time.monotonic()
         try:
             self.start_llama()
+            if self.tunnel:
+                self.start_tunnel()
             self.start_core()
             self.start_ui()
             say(f"JARVIS is up in {time.monotonic() - t0:.1f} s. Press Ctrl+C to stop everything.")
@@ -429,6 +476,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", help="override [llama_server] model (path to .gguf)")
     p.add_argument("--profile", help="apply [profiles.<name>] from the config, e.g. low-memory")
     p.add_argument("--demo", action="store_true", help="mock every engine; no llama-server")
+    p.add_argument("--lan", action="store_true", help="allow a paired phone on the home network for this run")
+    p.add_argument("--new-token", action="store_true", help="with --lan/--tunnel: new pairing token")
+    p.add_argument("--tunnel", action="store_true", help="reach JARVIS from the internet (Cloudflare quick tunnel)")
     a = p.parse_args(argv)
     cfg_path = a.config or default_config_path()
     if cfg_path is None:

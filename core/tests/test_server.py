@@ -56,7 +56,7 @@ async def recv_until(ws, srv, pred, timeout=5.0):
 async def test_hello_snapshot_and_text_turn(server):
     async with connect(server.url, proxy=None) as ws:
         hello = await recv(ws, server)
-        assert hello["type"] == "hello" and hello["payload"]["protocol_version"] == "1.0"
+        assert hello["type"] == "hello" and hello["payload"]["protocol_version"] == "1.1"
         snap = await recv(ws, server)
         assert snap["type"] == "state.changed" and snap["payload"] == {"state": "idle"}
 

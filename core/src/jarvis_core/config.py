@@ -57,6 +57,13 @@ class Config:
     #: Exact origins, or "scheme://host:*" for any port. A missing Origin (native client) is allowed.
     allowed_origins: tuple[str, ...] = DEFAULT_ALLOWED_ORIGINS
 
+    #: Opt-in LAN access for a phone browser. Off = loopback only.
+    lan: bool = False
+    lan_host: str = ""  # "" = auto-detect the home-network IPv4
+    ui_port: int = 8766  # web UI over HTTP, only when lan or tunnel is on
+    tunnel: bool = False  # internet access through a tunnel (launcher: -Tunnel); set per run
+    public_url: str = ""  # the tunnel's https URL, filled in by the launcher
+
     # [assistant]
     assistant_name: str = "JARVIS"
     #: How to address the user, e.g. "sir" or "Tony". Empty = no honorific.
@@ -132,6 +139,9 @@ TOML_KEYS: dict[tuple[str, str], str] = {
     ("core", "host"): "host",
     ("core", "port"): "port",
     ("core", "extra_allowed_origins"): "allowed_origins",
+    ("core", "lan"): "lan",
+    ("core", "lan_host"): "lan_host",
+    ("core", "ui_port"): "ui_port",
     ("assistant", "name"): "assistant_name",
     ("assistant", "user_title"): "user_title",
     ("assistant", "inject_time"): "inject_time",

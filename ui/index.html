@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <title>JARVIS</title>
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
@@ -45,6 +45,17 @@
           <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 12l15-7-5 15-2.5-6.5z" fill="currentColor"/></svg>
         </button>
       </footer>
+
+      <div class="pair" id="pair" hidden>
+        <form id="pair-form">
+          <h1>Pair this phone</h1>
+          <p id="pair-message">Paste the pairing link or code shown on your PC.</p>
+          <input id="pair-host" type="text" placeholder="PC address (not needed with a full link)" autocomplete="off" autocapitalize="none" spellcheck="false" hidden />
+          <input id="pair-code" type="text" placeholder="Pairing link or code" autocomplete="off" autocapitalize="none" spellcheck="false" />
+          <button type="submit">Pair</button>
+          <button type="button" id="btn-pair-close" class="pair-close">Close</button>
+        </form>
+      </div>
 
       <pre id="stats" class="stats" hidden></pre>
     </div>

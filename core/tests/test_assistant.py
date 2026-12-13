@@ -260,7 +260,7 @@ async def test_unexpected_exception_is_internal_error(make_assistant):
 async def test_hello_and_snapshot_payloads(make_assistant):
     a, _ = await make_assistant()
     h = a.hello_payload()
-    assert h["protocol_version"] == "1.0"
+    assert h["protocol_version"] == "1.1"
     assert {"text_input", "ptt", "tts", "audio_level", "cancel", "demo"} <= set(h["capabilities"])
     assert h["backends"]["llm"] == "mock"
     assert a.snapshot_payload() == {"state": "idle"}

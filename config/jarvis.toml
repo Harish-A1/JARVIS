@@ -11,6 +11,9 @@ data_dir = ""               # "" = <repo>/data; or set the JARVIS_DATA_DIR envir
 [core]
 host = "127.0.0.1"          # keep loopback
 port = 8765                 # the UI connects to ws://127.0.0.1:8765
+lan = false                 # true (or run-jarvis.ps1 -Lan) = allow a paired phone on your home network
+lan_host = ""               # "" = auto-detect the home-network IPv4 (never VPN/virtual adapters)
+ui_port = 8766              # web UI for the phone; only served when lan is on
 # extra_allowed_origins = ["https://example.test"]   # browser origins besides Tauri/localhost
 
 [assistant]
